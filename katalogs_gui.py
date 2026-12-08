@@ -1,5 +1,6 @@
 # Filmu un spēļu katalogs v0.1 (B variants - Tkinter)
 import tkinter as tk
+from tkinter import messagebox
 
 katalogs = [
     {"nosaukums": "Interstellar", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 9, "statuss": "Pabeigts"},
@@ -10,17 +11,33 @@ katalogs = [
 
 def atjaunot_sarakstu():
     saraksta_logs.delete(0, tk.END)
-    for ieraksts in katalogs:
-        teksts = f"{ieraksts['nosaukums']} ({ieraksts['tips']}) - {ieraksts['vertejums']}/10"
+    for i, ieraksts in enumerate(katalogs):
+        teksts = f"{i+1}. {ieraksts['nosaukums']} ({ieraksts['tips']}) - {ieraksts['vertejums']}/10 ({ieraksts['statuss']}) - {ieraksts['zanrs']}"
         saraksta_logs.insert(tk.END, teksts)
 
 def pievienot_ierakstu():
     n = ievade_nosaukums.get()
     t = ievade_tips.get()
     z = ievade_zanrs.get()
-    v = int(ievade_vertejums.get())
-    s = ievade_statuss.get()
-
+    try:
+        v= int(ievade_vertejums.get())
+    except ValueError:
+        messagebox.showerror("Kļūda", "Lūdzu, ievadiet skaitlisku vērtējumu.")
+        return
+    s = ievade_statuss.cget("text")
+    if not n or not t or not z or not s:
+        messagebox.showerror("Kļūda", "Lūdzu, aizpildiet visus laukus.")
+        return
+    elif v < 0 or v > 10:
+        messagebox.showerror("Kļūda", "Vērtējumam jābūt no 0 līdz 10.")
+        return
+    else:
+        messagebox.showinfo("Veiksmīgi", "Ieraksts pievienots!")
+    try:
+        v = int(ievade_vertejums.get())
+    except ValueError:
+        messagebox.showerror("Kļūda", "Lūdzu, ievadiet skaitlisku vērtējumu.")
+        return
     katalogs.append({
         "nosaukums": n,
         "tips": t,
