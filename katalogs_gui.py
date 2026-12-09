@@ -1,6 +1,7 @@
-# Filmu un spēļu katalogs v0.1 (B variants - Tkinter)
+# Filmu un spēļu katalogs v0.2 (B variants - Tkinter)
 import tkinter as tk
 from tkinter import messagebox
+import random
 
 katalogs = [
     {"nosaukums": "Interstellar", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 9, "statuss": "Pabeigts"},
@@ -16,28 +17,30 @@ def atjaunot_sarakstu():
         saraksta_logs.insert(tk.END, teksts)
 
 def pievienot_ierakstu():
-    n = ievade_nosaukums.get()
-    t = ievade_tips.get()
-    z = ievade_zanrs.get()
+    # .strip() noņem liekās atstarpes sākumā un beigās
+    n = ievade_nosaukums.get().strip()
+    t = mainigais_tips.get()
+    z = ievade_zanrs.get().strip()
+    s = mainigais_statuss.get()
+
+    # 1. Pārbaudām tukšus teksta laukus
+    if not n or not z:
+        messagebox.showerror("Kļūda", "Nosaukums un žanrs nedrīkst būt tukši!")
+        return
+
+    # 2. Pārbaudām, vai vērtējums ir vesels skaitlis
     try:
-        v= int(ievade_vertejums.get())
+        v = int(ievade_vertejums.get().strip())
     except ValueError:
-        messagebox.showerror("Kļūda", "Lūdzu, ievadiet skaitlisku vērtējumu.")
+        messagebox.showerror("Kļūda", "Vērtējumam jābūt veselam skaitlim!")
         return
-    s = ievade_statuss.cget("text")
-    if not n or not t or not z or not s:
-        messagebox.showerror("Kļūda", "Lūdzu, aizpildiet visus laukus.")
-        return
-    elif v < 0 or v > 10:
+
+    # 3. Pārbaudām vērtējuma robežas (0 līdz 10)
+    if v < 0 or v > 10:
         messagebox.showerror("Kļūda", "Vērtējumam jābūt no 0 līdz 10.")
         return
-    else:
-        messagebox.showinfo("Veiksmīgi", "Ieraksts pievienots!")
-    try:
-        v = int(ievade_vertejums.get())
-    except ValueError:
-        messagebox.showerror("Kļūda", "Lūdzu, ievadiet skaitlisku vērtējumu.")
-        return
+
+    # Pievienojam jauno ierakstu sarakstam
     katalogs.append({
         "nosaukums": n,
         "tips": t,
@@ -46,43 +49,135 @@ def pievienot_ierakstu():
         "statuss": s
     })
 
+    # Notīrām ievades laukus un atiestatām izvēlnes
     ievade_nosaukums.delete(0, tk.END)
-    ievade_tips.delete(0, tk.END)
+    mainigais_tips.set("Filma")
     ievade_zanrs.delete(0, tk.END)
     ievade_vertejums.delete(0, tk.END)
-    ievade_statuss.delete(0, tk.END)
+    mainigais_statuss.set("Pabeigts")
+    
     atjaunot_sarakstu()
+    messagebox.showinfo("Veiksmīgi", "Ieraksts pievienots!")
 
+# Nejauši iesaka vienu ierakstu ar statusu "Plānots"
+def ieteikt_sovakar():
+    planotie = []
+    for ieraksts in katalogs:
+        if ieraksts["statuss"] == "Plānots":
+            planotie.append(ieraksts)
+            
+    # Robežgadījums: nav neviena plānota ieraksta
+    if len(planotie) == 0:
+        messagebox.showinfo("Ieteikums", "Sarakstā nav neviena plānota ieraksta!")
+        return
+        
+    izvele = random.choice(planotie)
+    messagebox.showinfo("Ko darīt šovakar?", f"Iesaku: {izvele['nosaukums']} ({izvele['tips']}, žanrs: {izvele['zanrs']})")
+
+# Aprēķina kopējo ierakstu skaitu, vidējo vērtējumu un labāko darbu
+def paradit_statistiku():
+    summa = 0
+    skaits = 0
+    maks_vertejums = -1
+    labakais_nosaukums = ""
+    
+    for ieraksts in katalogs:
+        # Ignorējam 0 ("Plānots"), lai nesamazinātu vidējo vērtējumu
+        if ieraksts["vertejums"] > 0:
+            summa += ieraksts["vertejums"]
+            skaits += 1
+            if ieraksts["vertejums"] > maks_vertejums:
+                maks_vertejums = ieraksts["vertejums"]
+                labakais_nosaukums = ieraksts["nosaukums"]
+                
+    # Robežgadījums: pārbauda dalīšanu ar 0
+    if skaits == 0:
+        messagebox.showinfo("Statistika", f"Kopā ierakstu: {len(katalogs)}\nNav neviena novērtēta ieraksta.")
+    else:
+        videjais = round(summa / skaits, 2)
+        teksts = (f"Kopā katalogā: {len(katalogs)} ieraksti\n"
+                  f"Novērtēti: {skaits} ieraksti\n"
+                  f"Vidējais vērtējums: {videjais}/10\n"
+                  f"Augstākais vērtējums: {labakais_nosaukums} ({maks_vertejums}/10)")
+        messagebox.showinfo("Kataloga statistika", teksts)
+
+# Izdzēš sarakstā (Listbox) iezīmēto ierakstu
+def dzest_ierakstu():
+    iezimetie = saraksta_logs.curselection()
+    
+    # Robežgadījums: saraksts tukšs vai nekas nav iezīmēts
+    if not iezimetie:
+        messagebox.showwarning("Brīdinājums", "Lūdzu, vispirms iezīmē ierakstu sarakstā!")
+        return
+        
+    indekss = iezimetie[0]
+    dzestais_nosaukums = katalogs[indekss]["nosaukums"]
+    
+    del katalogs[indekss]
+    atjaunot_sarakstu()
+    messagebox.showinfo("Dzēsts", f"Ieraksts '{dzestais_nosaukums}' tika izdzēsts.")
+
+
+
+# Galvenā loga iestatījumi un krāsas
 logs = tk.Tk()
 logs.title("Filmu un spēļu katalogs v0.1")
-logs.geometry("450x500")
+logs.geometry("480x580")
+logs.configure(bg="#f0f4f8", padx=15, pady=10)
 
-tk.Label(logs, text="Mans katalogs").pack()
+# Virsraksts
+tk.Label(logs, text="Mans filmu un spēļu katalogs", font=("Arial", 14, "bold"), bg="#f0f4f8", fg="#102a43").grid(row=0, column=0, columnspan=2, pady=10)
 
-saraksta_logs = tk.Listbox(logs, width=55, height=10)
-saraksta_logs.pack(pady=5)
+# Saraksta logs
+saraksta_logs = tk.Listbox(logs, width=60, height=10, font=("Arial", 10))
+saraksta_logs.grid(row=1, column=0, columnspan=2, pady=10)
 
-tk.Label(logs, text="Nosaukums:").pack()
-ievade_nosaukums = tk.Entry(logs)
-ievade_nosaukums.pack()
+# Nosaukums
+tk.Label(logs, text="Nosaukums:", bg="#f0f4f8", font=("Arial", 10)).grid(row=2, column=0, sticky="w", pady=5)
+ievade_nosaukums = tk.Entry(logs, width=30)
+ievade_nosaukums.grid(row=2, column=1, sticky="w", pady=5)
 
-tk.Label(logs, text="Tips (Filma/Spēle):").pack()
-ievade_tips = tk.Entry(logs)
-ievade_tips.pack()
+# Tips (OptionMenu izvēlne)
+tk.Label(logs, text="Tips:", bg="#f0f4f8", font=("Arial", 10)).grid(row=3, column=0, sticky="w", pady=5)
+mainigais_tips = tk.StringVar(logs)
+mainigais_tips.set("Filma") # Noklusējuma vērtība
+izvelne_tips = tk.OptionMenu(logs, mainigais_tips, "Filma", "Spēle")
+izvelne_tips.config(width=24)
+izvelne_tips.grid(row=3, column=1, sticky="w", pady=5)
 
-tk.Label(logs, text="Žanrs:").pack()
-ievade_zanrs = tk.Entry(logs)
-ievade_zanrs.pack()
+# Žanrs
+tk.Label(logs, text="Žanrs:", bg="#f0f4f8", font=("Arial", 10)).grid(row=4, column=0, sticky="w", pady=5)
+ievade_zanrs = tk.Entry(logs, width=30)
+ievade_zanrs.grid(row=4, column=1, sticky="w", pady=5)
 
-tk.Label(logs, text="Vērtējums (0-10):").pack()
-ievade_vertejums = tk.Entry(logs)
-ievade_vertejums.pack()
+# Vērtējums
+tk.Label(logs, text="Vērtējums (0-10):", bg="#f0f4f8", font=("Arial", 10)).grid(row=5, column=0, sticky="w", pady=5)
+ievade_vertejums = tk.Entry(logs, width=30)
+ievade_vertejums.grid(row=5, column=1, sticky="w", pady=5)
 
-tk.Label(logs, text="Statuss (Pabeigts/Plānots):").pack()
-ievade_statuss = tk.Entry(logs)
-ievade_statuss.pack()
+# Statuss (OptionMenu izvēlne)
+tk.Label(logs, text="Statuss:", bg="#f0f4f8", font=("Arial", 10)).grid(row=6, column=0, sticky="w", pady=5)
+mainigais_statuss = tk.StringVar(logs)
+mainigais_statuss.set("Pabeigts") # Noklusējuma vērtība
+izvelne_statuss = tk.OptionMenu(logs, mainigais_statuss, "Pabeigts", "Plānots")
+izvelne_statuss.config(width=24)
+izvelne_statuss.grid(row=6, column=1, sticky="w", pady=5)
 
-tk.Button(logs, text="Pievienot", command=pievienot_ierakstu).pack(pady=10)
+# Poga
+poga_pievienot = tk.Button(logs, text="Pievienot ierakstu", command=pievienot_ierakstu, bg="#2b6cb0", fg="white", font=("Arial", 10, "bold"), padx=10, pady=5)
+poga_pievienot.grid(row=7, column=0, columnspan=2, pady=15)
+
+
+# Jaunās pogas v1.0 funkcijām
+poga_ieteikt = tk.Button(logs, text="Ko skatīties / spēlēt?", command=ieteikt_sovakar, bg="#38a169", fg="white", font=("Arial", 9, "bold"), padx=8, pady=4)
+poga_ieteikt.grid(row=8, column=0, pady=5)
+
+poga_statistika = tk.Button(logs, text="Kataloga statistika", command=paradit_statistiku, bg="#319795", fg="white", font=("Arial", 9, "bold"), padx=8, pady=4)
+poga_statistika.grid(row=8, column=1, pady=5)
+
+poga_dzest = tk.Button(logs, text="Dzēst iezīmēto", command=dzest_ierakstu, bg="#e53e3e", fg="white", font=("Arial", 9, "bold"), padx=8, pady=4)
+poga_dzest.grid(row=9, column=0, columnspan=2, pady=5)
+
 
 atjaunot_sarakstu()
 logs.mainloop()
