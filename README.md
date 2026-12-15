@@ -16,4 +16,7 @@ TODO: pievieno īsu lietotāja ceļvedi.
 TODO: norādi, kam izmantoji MI rīkus projekta gaitā.
 
 ## Licence
-Nav norādīta.
+Jo rīkojos pēc skolotāja norādijumiem. Šim projektam izvēlējos **MIT licenci**, jo tā ir vienkārša un ļauj citiem brīvi apskatīt, mācīties un izmantot manu kodu savos projektos. Vienīgais noteikums ir saglabāt atsauci uz oriģinālo autoru un licences tekstu.
+
+##datu drošība
+Programma nevāc un nesūta nekādus lietotāja personas datus – visi ievadītie filmu vai spēļu ieraksti tiek glabāti tikai lokāli lietotāja datorā. Tas pilnībā pasargā lietotāja privātumu.
